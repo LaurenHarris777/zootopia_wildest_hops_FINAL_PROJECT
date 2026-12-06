@@ -1,37 +1,36 @@
 ## Title:
-A Zootopia Text Adventure
+Zootopia: Wildest Hops
 
 ## Repository:
 
-https://github.com/LaurenHarris777/zootopia_text_adventure_FINAL_PROJECT
+https://github.com/LaurenHarris777/zootopia_wildest_hops_FINAL_PROJECT
 
 ## Description:
 
-This text-based game will let you create your own character and join the Zootopia Police Department with officers Judy Hopps and Nick Wilde. In this game, you will choose your own path and ultimately use your detective skills to solve a case!
+ZPD Officers Wilde and Hopps are back in pursuit! This platform game will take place in the world of Zootopia. Play as both Judy Hopps and Nick Wilde to complete multiple levels with collectibles, enemies and a new case to crack.
 
 ## Features:
 - Feature 1:
-	- Create an original character (from a select number of different animals).
+	- Original sprite artwork for characters, backgrounds and items.
 - Feature 2:
 	- Save points for game progress.
 - Feature 3:
-	- Multiple story paths/choose your own adventure format.
+	- Collect-a-thon type gameplay where certain items must be collected to complete the level.
 - Feature 4:
-	- Inventory system for holding evidence.
+	- Gameplay switches between two avatars (Judy Hopps and Nick Wilde) depending on the level.
 
 ## Challenges:
-- Managing a story with multiple branches efficiently.
-- Creating an intriguing story.
-- Making an inventory system that works for storing important items.
-- Scope creep vs time constraints.
+- Successfully integrating sprite artwork into the game.
+- Creating functions for different objects in the game (player avatar, enemies, items, etc.)
+- Learning capabilities of the Pygame library beyond what was used in the course materials.
+- Finishing a playable game by the project deadline (scope creep vs time constraints).
 
 ## Outcome:
-- Ideal Outcome:
-	- A fun and engaging game that can keep players busy and make them want to go through and try to get all of the endings. The initial goal is to have at least 10-15 minutes of gameplay per story, and 3-4 stories in total.
-- Minimal Viable Outcome:
-	- A functional text-based game that includes all of the core features listed in this proposal document.
+- Ideal Outcome: A fun and engaging game that can keep players busy and make them want to back and play again.
+
+- Minimal Viable Outcome: A game that runs successfully and utilizes the characters and other sprites created. If the goal of 3 levels cannot be met in time for the deadline, then the game most at least have 1 level that the user can complete to win.
 
 ## Milestones:
-- Week 1: Map out basic story tree (branches for different story paths) and implement basic functions for the code (character creation, inventory, etc.).
-- Week 2: Roughly mapped out code, hopefully nearly ready to submit but possibly with bugs/errors.
-- Final Week: Finished Project.
+- Week 1: create skeleton of game (pseudocode), start working on spritework.
+- Week 2: complete sprites and load them into the game. Have code roughly complete (possibly with some bugs/glitches)
+- Final Week: completed, playable project commited to GitHub repository (along with a recorded demonstration/demo).
