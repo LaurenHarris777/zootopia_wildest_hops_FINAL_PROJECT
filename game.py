@@ -74,17 +74,61 @@ def get_platform(size):
 
     return pygame.transform.scale2x(surface)
 
-def handle_move(player):
+def handle_move(player, objects):
     ## defines character movement/collision
     keys = pygame.key.get_pressed()
 
     player.x_velocity = 0
 
-    if keys[pygame.K_LEFT]:
+    collide_left = collide(player, objects, -PLAYER_VELOCITY * 2)
+    collide_right = collide(player, objects, PLAYER_VELOCITY * 2)
+
+    if keys[pygame.K_LEFT] and not collide_left:
         player.left_move(PLAYER_VELOCITY)
 
-    if keys[pygame.K_RIGHT]:
+    if keys[pygame.K_RIGHT] and not collide_right:
         player.right_move(PLAYER_VELOCITY)
+
+    vertical_collide = vertical_collision(
+        player, objects, player.y_velocity
+    )
+
+    to_check = [collide_left, collide_right, *vertical_collide]
+
+def collide(player, objects, dx):
+    ## logic for horizontal collisions
+    player.move(dx, 0)
+    player.update()
+
+    collided_object = None
+
+    for obj in objects:
+        if pygame.sprite.collide_mask(player, obj):
+            collided_object = obj
+            break
+
+    player.move(-dx, 0)
+    player.update()
+
+    return collided_object
+
+def vertical_collision(player, objects, dy):
+    ## logic for vertical collission
+    collided_objects = []
+
+    for obj in objects:
+        if pygame.sprite.collide_mask(player, obj):
+            if dy > 0:
+                player.rect.bottom = obj.rect.top
+                player.landed()
+
+            elif dy < 0:
+                player.rect.top = obj.rect.bottom
+                player.hit_head()
+
+            collided_objects.append(obj)
+
+    return collided_objects
 
 def draw(window, background, bg_image, player, objects, offset_x):
     ## draws images to end-user display
@@ -150,6 +194,17 @@ class Player(pygame.sprite.Sprite):
 
         self.fall_count += 1
         self.update_sprite()
+
+    def landed(self):
+        ## function for when the character lands from a jump
+        self.fall_count = 0
+        self.y_velocity = 0
+        self.jump_count = 0
+
+    def hit_head(self):
+        ## function to keep player from clipping through ceilings
+        self.count = 0
+        self.y_velocity *= -1
 
 
     def update_sprite(self):
@@ -221,7 +276,7 @@ def main(window):
     objects = [
         *floor,
         Platform(0, HEIGHT - platform_size * 2, platform_size),
-        Platform(platform_size * 3, HEIGHT - platform_size * 4, platform_size),
+        Platform(platform_size * 3, HEIGHT - platform_size * 3, platform_size),
     ]
     
     offset_x = 0
@@ -243,7 +298,7 @@ def main(window):
 
         player.loop(FPS)
 
-        handle_move(player)
+        handle_move(player, objects)
 
         draw(window, background, bg_image, player, objects, offset_x)
 
