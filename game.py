@@ -89,6 +89,7 @@ class Player(pygame.sprite.Sprite):
     ## creates the player for the game
     COLOR = (255, 0, 0)
     SPRITES = load_sprite_sheets("playable_characters", "judy_hopps", 32, 32, True)
+    GRAVITY = 0.980665
     ANIMATION_DELAY = 2
 
     def __init__(self, x, y, width, height):
@@ -99,6 +100,8 @@ class Player(pygame.sprite.Sprite):
         self.direction = "left"
         self.animation_count = 0
         self.sprite = self.SPRITES["judy_hopps_idle_left"][0]
+        self.fall_count = 0
+        self.jump_count = 0
 
     def move(self, dx, dy):
         self.rect.x += dx
@@ -118,9 +121,20 @@ class Player(pygame.sprite.Sprite):
             self.direction = "right"
             self.animation_count = 0
 
-    def loop(self):
+    def jump(self):
+            ## jump fucntion for the player
+            self.y_velocity = -self.GRAVITY * 8
+            self.animation_count = 0
+            self.jump_count += 1
+
+            if self.jump_count == 1:
+                self.fall_count = 0
+
+    def loop(self, fps):
+        self.y_velocity += min(1, (self.fall_count / fps) * self.GRAVITY)
         self.move(self.x_velocity, self.y_velocity)
 
+        self.fall_count += 1
         self.update_sprite()
 
 
@@ -168,7 +182,11 @@ def main(window):
                 run = False
                 break
 
-        player.loop()
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_SPACE and player.jump_count < 2:
+                    player.jump()
+
+        player.loop(FPS)
 
         handle_move(player)
 
