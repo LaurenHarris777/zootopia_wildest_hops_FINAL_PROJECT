@@ -9,6 +9,10 @@ pygame.init()
 
 pygame.display.set_caption("Zootopia: Wildest Hops")
 
+# assigns custom icon to game window
+icon = pygame.image.load(join("images", "game_icon.jpg"))
+pygame.display.set_icon(icon)
+
 WIDTH, HEIGHT = 800, 600
 FPS = 30
 PLAYER_VELOCITY = 5
@@ -30,10 +34,46 @@ def get_background(name):
 
     return tiles, image
 
+def flip(sprites):
+    ## flips direction of sprites
+    return [pygame.transform.flip(sprite, True, False) for sprite in sprites]
+
+def load_sprite_sheets(dir1, dir2, width, height, direction=False):
+    ## loads sprite sheets
+    path = join("images", dir1, dir2)
+    images = [f for f in listdir(path) if isfile(join(path, f))]
+
+    all_sprites = {}
+
+    for image in images:
+        sprite_sheet = pygame.image.load(join(path, image)).convert_alpha()
+
+        sprites = []
+        for i in range(sprite_sheet.get_width() // width):
+            surface = pygame.Surface((width, height), pygame.SRCALPHA, 32)
+            rect = pygame.Rect(i * width, 0, width, height)
+            surface.blit(sprite_sheet, (0, 0), rect)
+            sprites.append(pygame.transform.scale2x(surface))
+
+        if direction:
+            all_sprites[os.path.splitext(image)[0] + "_right"] = sprites
+            all_sprites[os.path.splitext(image)[0] + "_left"] = flip(sprites)
+        else:
+            all_sprites[os.path.splitext(image)[0]] = sprites
+
+    return all_sprites
+
 def handle_move(player):
+    ## defines character movement/collision
     keys = pygame.key.get_pressed()
 
     player.x_velocity = 0
+
+    if keys[pygame.K_LEFT]:
+        player.left_move(PLAYER_VELOCITY)
+
+    if keys[pygame.K_RIGHT]:
+        player.right_move(PLAYER_VELOCITY)
 
 def draw(window, background, bg_image, player, offset_x):
     ## draws images to end-user display
@@ -48,12 +88,17 @@ def draw(window, background, bg_image, player, offset_x):
 class Player(pygame.sprite.Sprite):
     ## creates the player for the game
     COLOR = (255, 0, 0)
+    SPRITES = load_sprite_sheets("playable_characters", "judy_hopps", 32, 32, True)
+    ANIMATION_DELAY = 2
 
     def __init__(self, x, y, width, height):
         self.rect = pygame.Rect(x, y, width, height)
         self.x_velocity = 0
         self.y_velocity = 0
+        self.mask = None
         self.direction = "left"
+        self.animation_count = 0
+        self.sprite = self.SPRITES["judy_hopps_idle_left"][0]
 
     def move(self, dx, dy):
         self.rect.x += dx
@@ -61,6 +106,10 @@ class Player(pygame.sprite.Sprite):
 
     def left_move(self, velocity):
         self.x_velocity = -velocity
+
+        if self.direction != "left":
+            self.direction = "left"
+            self.animation_count = 0
 
     def right_move(self, velocity):
         self.x_velocity = velocity
@@ -72,9 +121,32 @@ class Player(pygame.sprite.Sprite):
     def loop(self):
         self.move(self.x_velocity, self.y_velocity)
 
+        self.update_sprite()
+
+
+    def update_sprite(self):
+        ## updates sprite animation
+        sprite_sheet = "idle"
+
+        if self.x_velocity != 0:
+            sprite_sheet = "run"
+
+        sprite_sheet_name = ("judy_hopps_" + sprite_sheet + "_" + self.direction)
+        sprites = self.SPRITES[sprite_sheet_name]
+        sprite_index = (self.animation_count // self.ANIMATION_DELAY) % len(sprites)
+        self.sprite = sprites[sprite_index]
+
+        self.animation_count += 1
+
+        self.update()
+
+
+    def update(self):
+        self.rect = self.sprite.get_rect(topleft=(self.rect.x, self.rect.y))
+        self.mask = pygame.mask.from_surface(self.sprite)
 
     def draw(self, win, offset_x):
-        win.blit(self, (self.rect.x - offset_x, self.rect.y))
+        win.blit(self.sprite, (self.rect.x - offset_x, self.rect.y))
 
 #### Main Function
 def main(window):
@@ -82,16 +154,35 @@ def main(window):
     background, bg_image = get_background("level1_bunnyburrow.jpg")
 
     player = Player(100, 100, 50, 50)
+    
     offset_x = 0
+    scroll_area_width = 200
 
     run = True
 
     while run:
         clock.tick(FPS)
 
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                run = False
+                break
+
         player.loop()
 
+        handle_move(player)
+
         draw(window, background, bg_image, player, offset_x)
+
+        if (
+            (player.rect.right - offset_x >= WIDTH - scroll_area_width)
+            and player.x_velocity > 0
+        ) or (
+            (player.rect.left - offset_x <= scroll_area_width)
+            and player.x_velocity < 0
+        ):
+            offset_x += player.x_velocity
+
 
     pygame.quit()
     quit()
