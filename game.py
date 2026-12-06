@@ -10,7 +10,7 @@ pygame.init()
 pygame.display.set_caption("Zootopia: Wildest Hops")
 
 # assigns custom icon to game window
-icon = pygame.image.load(join("images", "game_icon.jpg"))
+icon = pygame.image.load(join("images", "game_icon.png"))
 pygame.display.set_icon(icon)
 
 WIDTH, HEIGHT = 800, 600
@@ -63,6 +63,17 @@ def load_sprite_sheets(dir1, dir2, width, height, direction=False):
 
     return all_sprites
 
+def get_platform(size):
+    ## loads Platform class to create surfaces
+    path = join("images", "platforms", "level1_dirt.jpg")
+    image = pygame.image.load(path).convert_alpha()
+
+    surface = pygame.Surface((size, size), pygame.SRCALPHA, 32)
+    rect = pygame.Rect(0, 0, size, size)
+    surface.blit(image, (0, 0), rect)
+
+    return pygame.transform.scale2x(surface)
+
 def handle_move(player):
     ## defines character movement/collision
     keys = pygame.key.get_pressed()
@@ -75,10 +86,13 @@ def handle_move(player):
     if keys[pygame.K_RIGHT]:
         player.right_move(PLAYER_VELOCITY)
 
-def draw(window, background, bg_image, player, offset_x):
+def draw(window, background, bg_image, player, objects, offset_x):
     ## draws images to end-user display
     for tile in background:
         window.blit(bg_image, tuple(tile))
+
+    for obj in objects:
+        obj.draw(window, offset_x)
 
     player.draw(window, offset_x)
 
@@ -162,12 +176,53 @@ class Player(pygame.sprite.Sprite):
     def draw(self, win, offset_x):
         win.blit(self.sprite, (self.rect.x - offset_x, self.rect.y))
 
+class Object(pygame.sprite.Sprite):
+    ## creates objects for the game
+    def __init__(self, x, y, width, height, name=None):
+        super().__init__()
+
+        self.rect = pygame.Rect(x, y, width, height)
+        self.image = pygame.Surface((width, height), pygame.SRCALPHA)
+        self.width = width
+        self.height = height
+        self.name = name
+
+    def draw(self, win, offset_x):
+        ## draws image of the object for the user display
+        win.blit(self.image, (self.rect.x - offset_x, self.rect.y))
+
+
+class Platform(Object):
+    ## creates platform block for the game (surfaces, walls, etc.)
+    def __init__(self, x, y, size):
+        super().__init__(x, y, size, size)
+
+        platform = get_platform(size)
+        self.image.blit(platform, (0, 0))
+        self.mask = pygame.mask.from_surface(self.image)
+
 #### Main Function
 def main(window):
     clock = pygame.time.Clock()
     background, bg_image = get_background("level1_bunnyburrow.jpg")
 
+    platform_size = 96
+
     player = Player(100, 100, 50, 50)
+
+    floor = [
+        Platform(i * platform_size, HEIGHT - platform_size, platform_size)
+        for i in range(
+            -WIDTH // platform_size,
+            (WIDTH * 2) // platform_size
+        )
+    ]
+
+    objects = [
+        *floor,
+        Platform(0, HEIGHT - platform_size * 2, platform_size),
+        Platform(platform_size * 3, HEIGHT - platform_size * 4, platform_size),
+    ]
     
     offset_x = 0
     scroll_area_width = 200
@@ -190,7 +245,7 @@ def main(window):
 
         handle_move(player)
 
-        draw(window, background, bg_image, player, offset_x)
+        draw(window, background, bg_image, player, objects, offset_x)
 
         if (
             (player.rect.right - offset_x >= WIDTH - scroll_area_width)
