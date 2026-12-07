@@ -53,7 +53,6 @@ LEVELS = [
         ]
     },
 
-
     {
         "background": "level2_zootopia.jpg",
         "player_folder": "nick_wilde",
@@ -63,19 +62,45 @@ LEVELS = [
         "enemies": [
             {
                 "image": "level2_chevre.png",
-                "start": (300, HEIGHT - 96 - 64),
-                "patrol": 250
+                "start": (580, HEIGHT - 96 - 64),
+                "patrol": 140
+            },
+
+            {
+                "image": "level2_chevre.png",
+                "start": (875, (HEIGHT - 96 * 4)- 114),
+                "patrol": 200
+            },
+
+            {
+                "image": "level2_chevre.png",
+                "start": (810, HEIGHT - 96 - 64),
+                "patrol": 200
+            },
+
+            {
+                "image": "level2_chevre.png",
+                "start": (1200, HEIGHT - 96 - 64),
+                "patrol": 150
             }
         ],
 
+        ## collectible position
         "collectible_image": "pawpsicle_item.png",
-        "collectible_position": (600, HEIGHT - 96 - 80),
+        "collectible_position": (1700, (HEIGHT - 96 * 4) - 114),
 
         "platform_image": "level2_concrete.jpg",
 
+        # platform block positions
         "platforms": [
-            (96 * 2, HEIGHT - 96 * 2),
-            (96 * 5, HEIGHT - 96 * 4)
+            (192, HEIGHT - 96 * 2),  ## Platform 1
+            (288, HEIGHT - 96 * 2),  ## Platform 2
+            (576, HEIGHT - 96 * 3),  ## Platform 3
+            (672, HEIGHT - 96 * 3),  ## Platform 4
+            (848, (HEIGHT - 96 * 4) - 50),  ## Platform 5
+            (944, (HEIGHT - 96 * 4) - 50),  ## Platform 6
+            (1040, (HEIGHT - 96 * 4) - 50),  ## Platform 7
+            (1300, HEIGHT - 96 * 3),  ## Platform 8
         ]
     },
 
@@ -181,6 +206,10 @@ def start_screen(window):
         controls = controls_font.render("MOVE = ARROW KEYS | JUMP = SPACEBAR", True, (106, 56, 138))
         
         window.blit(controls, controls.get_rect(center=(WIDTH // 2, 285)))
+
+        controls = controls_font.render("(Press SPACEBAR twice in a row to double-jump)", True, (106, 56, 138))
+                
+        window.blit(controls, controls.get_rect(center=(WIDTH // 2, 310)))
 
         ## Play Button
         pygame.draw.rect(window, (60, 170, 90), play_button, border_radius=15)
@@ -670,7 +699,7 @@ def main(window):
 
     clock = pygame.time.Clock()
 
-    current_level = 0
+    current_level = 1
     total_levels = len(LEVELS)
 
     while current_level < total_levels:
