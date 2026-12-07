@@ -15,7 +15,7 @@ pygame.display.set_icon(icon)
 
 WIDTH, HEIGHT = 800, 600
 FPS = 30
-PLAYER_VELOCITY = 5
+PLAYER_VELOCITY = 7
 
 window = pygame.display.set_mode((WIDTH, HEIGHT))
 
@@ -199,6 +199,15 @@ def check_enemy_collision(player, objects):
             if pygame.sprite.collide_mask(player, obj):
                 player.take_damage()
 
+def check_collectible_collision(player, objects):
+    for obj in objects:
+        if obj.name == "collectible" and not obj.collected:
+            if pygame.sprite.collide_mask(player, obj):
+                obj.collected = True
+                return True
+
+    return False
+
 def draw_health(window, player):
     ## display for player health
     font = pygame.font.SysFont("Comic Sans", 30)
@@ -254,8 +263,12 @@ class Player(pygame.sprite.Sprite):
         self.animation_count = 0
         self.fall_count = 0
         self.jump_count = 0
+
+        ## player hit counter
         self.hit = False
         self.hit_count = 0
+
+        ## player health system
         self.health = 3
         self.max_health = 3
 
@@ -266,7 +279,7 @@ class Player(pygame.sprite.Sprite):
         self.dead = False
 
     def move(self, dx, dy):
-        ## lets the player move
+        ## allows the player to move
         self.rect.x += dx
         self.rect.y += dy
 
@@ -436,6 +449,25 @@ class Enemy(Object):
         ## draws enemy for the user display
         win.blit(self.image, (self.rect.x - offset_x, self.rect.y))
 
+class Collectible(Object):
+    ## creates collectible items to complete the levels
+    def __init__(self, x, y, width, height):
+        super().__init__(x, y, width, height, "collectible")
+
+        path = join("images", "items", "carrot_recorder_pen_item.png")
+        self.image = pygame.image.load(path).convert_alpha()
+
+        self.image = pygame.transform.scale(self.image, (width, height))
+
+        self.rect = self.image.get_rect(topleft=(x, y))
+        self.mask = pygame.mask.from_surface(self.image)
+
+        self.collected = False
+
+    def draw(self, win, offset_x):
+        if not self.collected:
+            win.blit(self.image, (self.rect.x - offset_x, self.rect.y))
+
 #### Main Function
 def main(window):
     start_screen(window)
@@ -448,6 +480,9 @@ def main(window):
     player = Player(100, 100, 50, 50)
     enemy = Enemy(100, HEIGHT - platform_size - 64, 16, 32, patrol_distance=300)
 
+    carrot_recorder_pen = Collectible(1200, HEIGHT - platform_size - 80, 40, 40)
+
+
     floor = [
         Platform(i * platform_size, HEIGHT - platform_size, platform_size)
         for i in range(-WIDTH // platform_size, (WIDTH * 2) // platform_size)
@@ -457,7 +492,8 @@ def main(window):
         *floor,
         Platform(0, HEIGHT - platform_size * 2, platform_size),
         Platform(platform_size * 3, HEIGHT - platform_size * 3, platform_size),
-        enemy
+        enemy,
+        carrot_recorder_pen
     ]
 
     offset_x = 0
@@ -474,7 +510,6 @@ def main(window):
                 break
 
             if event.type == pygame.KEYDOWN:
-
                 if event.key == pygame.K_SPACE and player.jump_count < 2 and not player.dead:
                     player.jump()
 
