@@ -104,6 +104,7 @@ LEVELS = [
         ]
     },
 
+
     {
         "background": "level3_lynxley_mansion.jpg",
         "player_folder": "judy_hopps",
@@ -113,21 +114,41 @@ LEVELS = [
         "enemies": [
             {
                 "image": "level3_milton_lynxley.png",
-                "start": (300, HEIGHT - 96 - 64),
-                "patrol": 250
+                "start": (400, HEIGHT - 96 - 64),
+                "patrol": 180
+            },
+
+            {
+                "image": "level3_milton_lynxley.png",
+                "start": (780, HEIGHT - 96 - 64),
+                "patrol": 200
+            },
+
+            {
+                "image": "level3_milton_lynxley.png",
+                "start": (1250, (HEIGHT - 96 * 4) - 64),
+                "patrol": 125
             }
         ],
 
+        ## collectible position
         "collectible_image": "lynxley_journal_item.png",
-        "collectible_position": (600, HEIGHT - 96 - 80),
+        "collectible_position": (1086, (HEIGHT - 96 * 5) - 114),
 
         "platform_image": "level3_ice.jpg",
 
+        ## platform block positions
         "platforms": [
-            (96 * 2, HEIGHT - 96 * 2),
-            (96 * 5, HEIGHT - 96 * 4)
+            (192, HEIGHT - 96 * 2),       ## Platform 1
+            (288, HEIGHT - 96 * 2),       ## Platform 2
+            (480, HEIGHT - 96 * 3),       ## Platform 3
+            (576, HEIGHT - 96 * 3),       ## Platform 4
+            (1056, HEIGHT - 96 * 3),      ## Platform 5
+            (1248, HEIGHT - 96 * 4),      ## Platform 6
+            (1344, HEIGHT - 96 * 4),      ## Platform 7
         ]
     },
+
 
     {
         "background": "level4_weatherwall.jpg",
@@ -699,7 +720,7 @@ def main(window):
 
     clock = pygame.time.Clock()
 
-    current_level = 1
+    current_level = 0
     total_levels = len(LEVELS)
 
     while current_level < total_levels:
@@ -746,6 +767,10 @@ def main(window):
                 continue
 
             player.loop(FPS)
+
+            ## kills player if they fall off the map
+            if player.rect.top > HEIGHT:
+                player.dead = True
 
             for obj in objects:
                 if isinstance(obj, Enemy):
