@@ -659,7 +659,7 @@ def main(window):
 
                 keys = pygame.key.get_pressed()
 
-                if keys[pygame.K_r]:
+                if keys[pygame.K_RETURN]:
                     return main(window)
 
                 continue
