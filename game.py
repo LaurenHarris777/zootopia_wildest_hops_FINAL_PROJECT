@@ -53,6 +53,42 @@ LEVELS = [
             (96 * 2, HEIGHT - 96 * 2),
             (96 * 5, HEIGHT - 96 * 4)
         ]
+    },
+
+    {
+        "background": "level3_lynxley_mansion.jpg",
+        "player_folder": "judy_hopps",
+        "player_start": (100, 100),
+        "enemy_image": "level3_milton_lynxley.png",
+        "enemy_start": (300, HEIGHT - 96 - 64),
+        "enemy_patrol": 250,
+        "collectible_image": "lynxley_journal_item.png",
+        "collectible_position": (600, HEIGHT - 96 - 80),
+
+        "platform_image": "level3_ice.jpg",
+
+        "platforms": [
+            (96 * 2, HEIGHT - 96 * 2),
+            (96 * 5, HEIGHT - 96 * 4)
+        ]
+    },
+
+    {
+        "background": "level4_weatherwall.jpg",
+        "player_folder": "nick_wilde",
+        "player_start": (100, 100),
+        "enemy_image": "level4_pawbert.png",
+        "enemy_start": (300, HEIGHT - 96 - 64),
+        "enemy_patrol": 250,
+        "collectible_image": "antivenom_pen_item.png",
+        "collectible_position": (600, HEIGHT - 96 - 80),
+
+        "platform_image": "level3_ice.jpg",
+
+        "platforms": [
+            (96 * 2, HEIGHT - 96 * 2),
+            (96 * 5, HEIGHT - 96 * 4)
+        ]
     }
 ]
 
