@@ -18,32 +18,56 @@ FPS = 30
 PLAYER_VELOCITY = 7
 
 #### Game Levels
-LEVELS = [
+LEVELS = [    
     {
         "background": "level1_bunnyburrow.jpg",
         "player_folder": "judy_hopps",
         "player_start": (100, 100),
-        "enemy_image": "level1_sheep_cop.png",
-        "enemy_start": (100, HEIGHT - 96 - 64),
-        "enemy_patrol": 300,
+
+        ## enemy positions
+        "enemies": [
+            {
+                "image": "level1_sheep_cop.png",
+                "start": (150, HEIGHT - 96 - 64),
+                "patrol": 150
+            },
+
+            {
+                "image": "level1_sheep_cop.png",
+                "start": (585, HEIGHT - 96 - 64),
+                "patrol": 150
+            }
+        ],
+
+        # collectible position
         "collectible_image": "carrot_recorder_pen_item.png",
-        "collectible_position": (400, HEIGHT - 96 - 80),
+        "collectible_position": (850, 160),
 
         "platform_image": "level1_dirt.jpg",
 
+        ## platforms for level structure
         "platforms": [
-            (0, HEIGHT - 96 * 2),
-            (96 * 3, HEIGHT - 96 * 4)
+            (384, HEIGHT - 96 * 2),      # Platform 1
+            (516, HEIGHT - 96 * 3),      # Platform 2
+            (612, HEIGHT - 96 * 3),      # Platform 3
         ]
     },
+
 
     {
         "background": "level2_zootopia.jpg",
         "player_folder": "nick_wilde",
         "player_start": (100, 100),
-        "enemy_image": "level2_chevre.png",
-        "enemy_start": (300, HEIGHT - 96 - 64),
-        "enemy_patrol": 250,
+
+        ## enemy positions
+        "enemies": [
+            {
+                "image": "level2_chevre.png",
+                "start": (300, HEIGHT - 96 - 64),
+                "patrol": 250
+            }
+        ],
+
         "collectible_image": "pawpsicle_item.png",
         "collectible_position": (600, HEIGHT - 96 - 80),
 
@@ -59,9 +83,16 @@ LEVELS = [
         "background": "level3_lynxley_mansion.jpg",
         "player_folder": "judy_hopps",
         "player_start": (100, 100),
-        "enemy_image": "level3_milton_lynxley.png",
-        "enemy_start": (300, HEIGHT - 96 - 64),
-        "enemy_patrol": 250,
+
+        ## enemy positions
+        "enemies": [
+            {
+                "image": "level3_milton_lynxley.png",
+                "start": (300, HEIGHT - 96 - 64),
+                "patrol": 250
+            }
+        ],
+
         "collectible_image": "lynxley_journal_item.png",
         "collectible_position": (600, HEIGHT - 96 - 80),
 
@@ -77,9 +108,16 @@ LEVELS = [
         "background": "level4_weatherwall.jpg",
         "player_folder": "nick_wilde",
         "player_start": (100, 100),
-        "enemy_image": "level4_pawbert.png",
-        "enemy_start": (300, HEIGHT - 96 - 64),
-        "enemy_patrol": 250,
+
+        ## enemy positions
+        "enemies": [
+            {
+                "image": "level4_pawbert.png",
+                "start": (300, HEIGHT - 96 - 64),
+                "patrol": 250
+            }
+        ],
+
         "collectible_image": "antivenom_pen_item.png",
         "collectible_position": (600, HEIGHT - 96 - 80),
 
@@ -273,9 +311,9 @@ def vertical_collision(player, objects, dy):
     return collided_objects
 
 def check_enemy_collision(player, objects):
-    ## logic for when the player collides with an enemy
+    ## Checks whether the player collides with an enemy
     for obj in objects:
-        if obj.name == "enemy":
+        if isinstance(obj, Enemy):
             if pygame.sprite.collide_mask(player, obj):
                 player.take_damage()
 
@@ -340,7 +378,21 @@ def create_level(level_number):
     platform_size = 96
 
     player = Player(level_data["player_start"][0], level_data["player_start"][1], 50, 50, level_data["player_folder"])
-    enemy = Enemy(level_data["enemy_start"][0], level_data["enemy_start"][1], 16, 32, level_data["enemy_patrol"], level_data["enemy_image"])
+    enemies = []
+
+    ## new logic to import multiple enemies:
+    for enemy_data in level_data["enemies"]:
+        enemy = Enemy(
+            enemy_data["start"][0],
+            enemy_data["start"][1],
+            16,
+            32,
+            enemy_data["patrol"],
+            enemy_data["image"]
+        )
+
+        enemies.append(enemy)
+
     collectible = Collectible(level_data["collectible_position"][0], level_data["collectible_position"][1], 40, 40, level_data["collectible_image"])
 
     platform_image = level_data["platform_image"]
@@ -366,7 +418,7 @@ def create_level(level_number):
     objects = [
         *floor,
         *platforms,
-        enemy,
+        *enemies,
         collectible
     ]
 
