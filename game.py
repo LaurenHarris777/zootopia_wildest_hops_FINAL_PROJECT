@@ -89,14 +89,16 @@ def handle_move(player, objects):
     if keys[pygame.K_RIGHT] and not collide_right:
         player.right_move(PLAYER_VELOCITY)
 
-    vertical_collide = vertical_collision(
-        player, objects, player.y_velocity
-    )
+    vertical_collide = vertical_collision(player, objects, player.y_velocity)
 
     to_check = [collide_left, collide_right, *vertical_collide]
 
+    for obj in to_check:
+        if obj and obj.name == "enemy":
+            player.make_hit()
+
 def collide(player, objects, dx):
-    ## logic for horizontal collisions
+    ## logic for all other collisions
     player.move(dx, 0)
     player.update()
 
@@ -113,7 +115,7 @@ def collide(player, objects, dx):
     return collided_object
 
 def vertical_collision(player, objects, dy):
-    ## logic for vertical collission
+    ## logic for vertical collision
     collided_objects = []
 
     for obj in objects:
@@ -131,7 +133,7 @@ def vertical_collision(player, objects, dy):
     return collided_objects
 
 def draw(window, background, bg_image, player, objects, offset_x):
-    ## draws images to end-user display
+    ## draws images to end-user display   
     for tile in background:
         window.blit(bg_image, tuple(tile))
 
@@ -144,7 +146,7 @@ def draw(window, background, bg_image, player, objects, offset_x):
 
 #### Program Classes
 class Player(pygame.sprite.Sprite):
-    ## creates the player for the game
+    ## acts as the player for the game
     COLOR = (255, 0, 0)
     SPRITES = load_sprite_sheets("playable_characters", "judy_hopps", 32, 32, True)
     GRAVITY = 0.980665
@@ -157,15 +159,18 @@ class Player(pygame.sprite.Sprite):
         self.mask = None
         self.direction = "left"
         self.animation_count = 0
-        self.sprite = self.SPRITES["judy_hopps_idle_left"][0]
         self.fall_count = 0
         self.jump_count = 0
+        self.hit = False
+        self.hit_count = 0
 
     def move(self, dx, dy):
+        ## lets the player move
         self.rect.x += dx
         self.rect.y += dy
 
     def left_move(self, velocity):
+        ## player move to the left
         self.x_velocity = -velocity
 
         if self.direction != "left":
@@ -173,6 +178,7 @@ class Player(pygame.sprite.Sprite):
             self.animation_count = 0
 
     def right_move(self, velocity):
+        ## player move to the right
         self.x_velocity = velocity
 
         if self.direction != "right":
@@ -180,17 +186,25 @@ class Player(pygame.sprite.Sprite):
             self.animation_count = 0
 
     def jump(self):
-            ## jump fucntion for the player
-            self.y_velocity = -self.GRAVITY * 8
-            self.animation_count = 0
-            self.jump_count += 1
+        ## jump fucntion for the player
+        self.y_velocity = -self.GRAVITY * 8
+        self.animation_count = 0
+        self.jump_count += 1
 
-            if self.jump_count == 1:
-                self.fall_count = 0
+        if self.jump_count == 1:
+            self.fall_count = 0
 
     def loop(self, fps):
+        ## loop function for the player (gravity, health, animation, etc.)
         self.y_velocity += min(1, (self.fall_count / fps) * self.GRAVITY)
         self.move(self.x_velocity, self.y_velocity)
+
+        if self.hit:
+            self.hit_count += 1
+
+        if self.hit_count > fps * 2:
+            self.hit = False
+            self.hit_count = 0
 
         self.fall_count += 1
         self.update_sprite()
@@ -206,10 +220,17 @@ class Player(pygame.sprite.Sprite):
         self.count = 0
         self.y_velocity *= -1
 
+    def make_hit(self):
+        ## activates hit animation
+        self.hit = True
+        self.hit_count = 0
 
     def update_sprite(self):
         ## updates sprite animation
         sprite_sheet = "idle"
+
+        if self.hit:
+            sprite_sheet = "hit"
 
         if self.x_velocity != 0:
             sprite_sheet = "run"
@@ -218,17 +239,16 @@ class Player(pygame.sprite.Sprite):
         sprites = self.SPRITES[sprite_sheet_name]
         sprite_index = (self.animation_count // self.ANIMATION_DELAY) % len(sprites)
         self.sprite = sprites[sprite_index]
-
         self.animation_count += 1
-
         self.update()
 
-
     def update(self):
+        ## updates player and provides collision logic
         self.rect = self.sprite.get_rect(topleft=(self.rect.x, self.rect.y))
         self.mask = pygame.mask.from_surface(self.sprite)
 
     def draw(self, win, offset_x):
+        ## draws player on the user display
         win.blit(self.sprite, (self.rect.x - offset_x, self.rect.y))
 
 class Object(pygame.sprite.Sprite):
@@ -256,6 +276,23 @@ class Platform(Object):
         self.image.blit(platform, (0, 0))
         self.mask = pygame.mask.from_surface(self.image)
 
+class Enemy(Object):
+    ## creates enemies for the game
+    def __init__(self, x, y, width, height):
+        super().__init__(x, y, width, height, "enemy")
+
+        path = join("images", "enemies", "level1_sheep_cop.png")
+        self.image = pygame.image.load(path).convert_alpha()
+
+        self.image = pygame.transform.scale2x(self.image)
+        self.rect = self.image.get_rect(topleft=(x, y))
+
+        self.mask = pygame.mask.from_surface(self.image)
+
+    def loop(self):
+        ## loop for Enemy class
+        pass
+
 #### Main Function
 def main(window):
     clock = pygame.time.Clock()
@@ -264,6 +301,7 @@ def main(window):
     platform_size = 96
 
     player = Player(100, 100, 50, 50)
+    enemy = Enemy(100, HEIGHT - platform_size - 64, 16, 32)
 
     floor = [
         Platform(i * platform_size, HEIGHT - platform_size, platform_size)
@@ -277,8 +315,9 @@ def main(window):
         *floor,
         Platform(0, HEIGHT - platform_size * 2, platform_size),
         Platform(platform_size * 3, HEIGHT - platform_size * 3, platform_size),
+        enemy
     ]
-    
+
     offset_x = 0
     scroll_area_width = 200
 
@@ -297,9 +336,9 @@ def main(window):
                     player.jump()
 
         player.loop(FPS)
+        enemy.loop()
 
         handle_move(player, objects)
-
         draw(window, background, bg_image, player, objects, offset_x)
 
         if (
@@ -310,7 +349,6 @@ def main(window):
             and player.x_velocity < 0
         ):
             offset_x += player.x_velocity
-
 
     pygame.quit()
     quit()
