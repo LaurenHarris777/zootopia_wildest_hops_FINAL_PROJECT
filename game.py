@@ -28,6 +28,9 @@ LEVELS = [
         "enemy_patrol": 300,
         "collectible_image": "carrot_recorder_pen_item.png",
         "collectible_position": (400, HEIGHT - 96 - 80),
+
+        "platform_image": "level1_dirt.jpg",
+
         "platforms": [
             (0, HEIGHT - 96 * 2),
             (96 * 3, HEIGHT - 96 * 4)
@@ -43,6 +46,9 @@ LEVELS = [
         "enemy_patrol": 250,
         "collectible_image": "pawpsicle_item.png",
         "collectible_position": (600, HEIGHT - 96 - 80),
+
+        "platform_image": "level2_concrete.jpg",
+
         "platforms": [
             (96 * 2, HEIGHT - 96 * 2),
             (96 * 5, HEIGHT - 96 * 4)
@@ -156,9 +162,9 @@ def load_sprite_sheets(dir1, dir2, width, height, direction=False):
 
     return all_sprites
 
-def get_platform(size):
+def get_platform(size, platform_image):
     ## loads Platform class to create surfaces
-    path = join("images", "platforms", "level1_dirt.jpg")
+    path = join("images", "platforms", platform_image)
     image = pygame.image.load(path).convert_alpha()
 
     surface = pygame.Surface((size, size), pygame.SRCALPHA, 32)
@@ -301,8 +307,15 @@ def create_level(level_number):
     enemy = Enemy(level_data["enemy_start"][0], level_data["enemy_start"][1], 16, 32, level_data["enemy_patrol"], level_data["enemy_image"])
     collectible = Collectible(level_data["collectible_position"][0], level_data["collectible_position"][1], 40, 40, level_data["collectible_image"])
 
+    platform_image = level_data["platform_image"]
+
     floor = [
-        Platform(i * platform_size, HEIGHT - platform_size, platform_size)
+        Platform(
+            i * platform_size,
+            HEIGHT - platform_size,
+            platform_size,
+            platform_image
+        )
         for i in range(
             -WIDTH // platform_size,
             (WIDTH * 2) // platform_size
@@ -310,7 +323,7 @@ def create_level(level_number):
     ]
 
     platforms = [
-        Platform(x, y, platform_size)
+        Platform(x, y, platform_size, platform_image)
         for x, y in level_data["platforms"]
     ]
 
@@ -500,10 +513,10 @@ class Object(pygame.sprite.Sprite):
 
 class Platform(Object):
     ## creates platform block for the game (surfaces, walls, etc.)
-    def __init__(self, x, y, size):
+    def __init__(self, x, y, size, platform_image):
         super().__init__(x, y, size, size)
 
-        platform = get_platform(size)
+        platform = get_platform(size, platform_image)
         self.image.blit(platform, (0, 0))
         self.mask = pygame.mask.from_surface(self.image)
 
