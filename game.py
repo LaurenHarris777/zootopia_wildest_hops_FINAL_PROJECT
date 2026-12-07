@@ -17,6 +17,39 @@ WIDTH, HEIGHT = 800, 600
 FPS = 30
 PLAYER_VELOCITY = 7
 
+#### Game Levels
+LEVELS = [
+    {
+        "background": "level1_bunnyburrow.jpg",
+        "player_folder": "judy_hopps",
+        "player_start": (100, 100),
+        "enemy_image": "level1_sheep_cop.png",
+        "enemy_start": (100, HEIGHT - 96 - 64),
+        "enemy_patrol": 300,
+        "collectible_image": "carrot_recorder_pen_item.png",
+        "collectible_position": (400, HEIGHT - 96 - 80),
+        "platforms": [
+            (0, HEIGHT - 96 * 2),
+            (96 * 3, HEIGHT - 96 * 4)
+        ]
+    },
+
+    {
+        "background": "level2_zootopia.jpg",
+        "player_folder": "nick_wilde",
+        "player_start": (100, 100),
+        "enemy_image": "level2_chevre.png",
+        "enemy_start": (300, HEIGHT - 96 - 64),
+        "enemy_patrol": 250,
+        "collectible_image": "pawpsicle_item.png",
+        "collectible_position": (600, HEIGHT - 96 - 80),
+        "platforms": [
+            (96 * 2, HEIGHT - 96 * 2),
+            (96 * 5, HEIGHT - 96 * 4)
+        ]
+    }
+]
+
 window = pygame.display.set_mode((WIDTH, HEIGHT))
 
 #### Start Screen Function
@@ -165,6 +198,9 @@ def collide(player, objects, dx):
     collided_object = None
 
     for obj in objects:
+        if not isinstance(obj, (Platform, Enemy)):
+            continue
+
         if pygame.sprite.collide_mask(player, obj):
             collided_object = obj
             break
@@ -175,10 +211,12 @@ def collide(player, objects, dx):
     return collided_object
 
 def vertical_collision(player, objects, dy):
-    ## logic for vertical collision
     collided_objects = []
 
     for obj in objects:
+        if not isinstance(obj, (Platform, Enemy)):
+            continue
+
         if pygame.sprite.collide_mask(player, obj):
             if dy > 0:
                 player.rect.bottom = obj.rect.top
@@ -201,11 +239,13 @@ def check_enemy_collision(player, objects):
 
 def check_collectible_collision(player, objects):
     for obj in objects:
-        if obj.name == "collectible" and not obj.collected:
-            if pygame.sprite.collide_mask(player, obj):
+        if isinstance(obj, Collectible) and not obj.collected:
+            # wider hitbox for collectibles
+            collectible_hitbox = obj.rect.inflate(30, 30)
+
+            if player.rect.colliderect(collectible_hitbox):
                 obj.collected = True
                 return True
-
     return False
 
 def draw_health(window, player):
@@ -232,6 +272,57 @@ def game_over_screen(window):
 
     pygame.display.update()
 
+def level_complete_screen(window):
+
+    font = pygame.font.SysFont("Comic Sans", 55, bold=True)
+    small_font = pygame.font.SysFont("Comic Sans", 30)
+
+    window.fill((100, 190, 120))
+
+    complete_text = font.render("LEVEL COMPLETE!", True, (255, 255, 255))
+    message = small_font.render("Great job!", True, (255, 255, 100))
+    continue_text = small_font.render("Press ENTER to continue", True, (255, 255, 255))
+
+    window.blit(complete_text, complete_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 70)))
+    window.blit(message, message.get_rect(center=(WIDTH // 2, HEIGHT // 2)))
+    window.blit(continue_text, continue_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 70)))
+
+    pygame.display.update()
+
+def create_level(level_number):
+    ## function to create the different levels for the game
+    level_data = LEVELS[level_number]
+
+    background, bg_image = get_background(level_data["background"])
+
+    platform_size = 96
+
+    player = Player(level_data["player_start"][0], level_data["player_start"][1], 50, 50, level_data["player_folder"])
+    enemy = Enemy(level_data["enemy_start"][0], level_data["enemy_start"][1], 16, 32, level_data["enemy_patrol"], level_data["enemy_image"])
+    collectible = Collectible(level_data["collectible_position"][0], level_data["collectible_position"][1], 40, 40, level_data["collectible_image"])
+
+    floor = [
+        Platform(i * platform_size, HEIGHT - platform_size, platform_size)
+        for i in range(
+            -WIDTH // platform_size,
+            (WIDTH * 2) // platform_size
+        )
+    ]
+
+    platforms = [
+        Platform(x, y, platform_size)
+        for x, y in level_data["platforms"]
+    ]
+
+    objects = [
+        *floor,
+        *platforms,
+        enemy,
+        collectible
+    ]
+
+    return background, bg_image, player, objects
+
 def draw(window, background, bg_image, player, objects, offset_x):
     ## draws images to end-user display   
     for tile in background:
@@ -250,11 +341,12 @@ def draw(window, background, bg_image, player, objects, offset_x):
 class Player(pygame.sprite.Sprite):
     ## acts as the player for the game
     COLOR = (255, 0, 0)
-    SPRITES = load_sprite_sheets("playable_characters", "judy_hopps", 32, 32, True)
+    SPRITES = None
     GRAVITY = 0.980665
     ANIMATION_DELAY = 2
 
-    def __init__(self, x, y, width, height):
+    def __init__(self, x, y, width, height, character_folder="judy_hopps"):
+        ## initializes player
         self.rect = pygame.Rect(x, y, width, height)
         self.x_velocity = 0
         self.y_velocity = 0
@@ -277,6 +369,10 @@ class Player(pygame.sprite.Sprite):
         self.invincible_timer = 0
         self.invincible_duration = 60  ## frames of invincibility
         self.dead = False
+
+        ## load character sprite logic
+        self.character_folder = character_folder
+        self.SPRITES = load_sprite_sheets("playable_characters", character_folder, 32, 32, True)
 
     def move(self, dx, dy):
         ## allows the player to move
@@ -371,7 +467,7 @@ class Player(pygame.sprite.Sprite):
         if self.x_velocity != 0:
             sprite_sheet = "run"
 
-        sprite_sheet_name = ("judy_hopps_" + sprite_sheet + "_" + self.direction)
+        sprite_sheet_name = (self.character_folder + "_" + sprite_sheet + "_" + self.direction)
         sprites = self.SPRITES[sprite_sheet_name]
         sprite_index = (self.animation_count // self.ANIMATION_DELAY) % len(sprites)
         self.sprite = sprites[sprite_index]
@@ -402,7 +498,6 @@ class Object(pygame.sprite.Sprite):
         ## draws image of the object for the user display
         win.blit(self.image, (self.rect.x - offset_x, self.rect.y))
 
-
 class Platform(Object):
     ## creates platform block for the game (surfaces, walls, etc.)
     def __init__(self, x, y, size):
@@ -417,10 +512,10 @@ class Enemy(Object):
     ANIMATION_DELAY = 4
     VELOCITY = 2
 
-    def __init__(self, x, y, width, height, patrol_distance=200):
+    def __init__(self, x, y, width, height, patrol_distance=200, enemy_image="level1_sheep_cop.png"):
         super().__init__(x, y, width, height, "enemy")
 
-        path = join("images", "enemies", "level1_sheep_cop.png")
+        path = join("images", "enemies", enemy_image)
         self.image = pygame.image.load(path).convert_alpha()
         self.image = pygame.transform.scale2x(self.image)
 
@@ -451,10 +546,10 @@ class Enemy(Object):
 
 class Collectible(Object):
     ## creates collectible items to complete the levels
-    def __init__(self, x, y, width, height):
+    def __init__(self, x, y, width, height, collectible_image="carrot_recorder_pen_item.png"):
         super().__init__(x, y, width, height, "collectible")
 
-        path = join("images", "items", "carrot_recorder_pen_item.png")
+        path = join("images", "items", collectible_image)
         self.image = pygame.image.load(path).convert_alpha()
 
         self.image = pygame.transform.scale(self.image, (width, height))
@@ -473,73 +568,79 @@ def main(window):
     start_screen(window)
 
     clock = pygame.time.Clock()
-    background, bg_image = get_background("level1_bunnyburrow.jpg")
 
-    platform_size = 96
+    current_level = 0
+    total_levels = len(LEVELS)
 
-    player = Player(100, 100, 50, 50)
-    enemy = Enemy(100, HEIGHT - platform_size - 64, 16, 32, patrol_distance=300)
+    while current_level < total_levels:
+        background, bg_image, player, objects = create_level(current_level)
 
-    carrot_recorder_pen = Collectible(1200, HEIGHT - platform_size - 80, 40, 40)
+        offset_x = 0
+        scroll_area_width = 200
 
+        level_complete = False
+        run = True
 
-    floor = [
-        Platform(i * platform_size, HEIGHT - platform_size, platform_size)
-        for i in range(-WIDTH // platform_size, (WIDTH * 2) // platform_size)
-    ]
+        while run:
+            clock.tick(FPS)
 
-    objects = [
-        *floor,
-        Platform(0, HEIGHT - platform_size * 2, platform_size),
-        Platform(platform_size * 3, HEIGHT - platform_size * 3, platform_size),
-        enemy,
-        carrot_recorder_pen
-    ]
-
-    offset_x = 0
-    scroll_area_width = 200
-
-    run = True
-
-    while run:
-        clock.tick(FPS)
-
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                run = False
-                break
-
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_SPACE and player.jump_count < 2 and not player.dead:
-                    player.jump()
-
-                if event.key == pygame.K_RETURN and player.dead:
-                    main(window)
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    pygame.quit()
                     return
 
-        if player.dead:
-            game_over_screen(window)
-            continue
+                if event.type == pygame.KEYDOWN:
 
-        player.loop(FPS)
-        enemy.loop()
+                    if event.key == pygame.K_SPACE and player.jump_count < 2:
+                        player.jump()
 
-        handle_move(player, objects)
-        check_enemy_collision(player, objects)
+            if level_complete:
+                level_complete_screen(window)
 
-        draw(window, background, bg_image, player, objects, offset_x)
+                keys = pygame.key.get_pressed()
 
-        if (
-            (player.rect.right - offset_x >= WIDTH - scroll_area_width)
-            and player.x_velocity > 0
-        ) or (
-            (player.rect.left - offset_x <= scroll_area_width)
-            and player.x_velocity < 0
-        ):
-            offset_x += player.x_velocity
+                if keys[pygame.K_RETURN]:
+                    current_level += 1
+                    run = False
+
+                continue
+
+            if player.dead:
+                game_over_screen(window)
+
+                keys = pygame.key.get_pressed()
+
+                if keys[pygame.K_r]:
+                    return main(window)
+
+                continue
+
+            player.loop(FPS)
+
+            for obj in objects:
+                if isinstance(obj, Enemy):
+                    obj.loop()
+
+            handle_move(player, objects)
+            check_enemy_collision(player, objects)
+
+            if check_collectible_collision(player, objects):
+                level_complete = True
+
+            draw(window, background, bg_image, player, objects, offset_x)
+
+            if (
+                (player.rect.right - offset_x >= WIDTH - scroll_area_width)
+                and player.x_velocity > 0
+            ) or (
+                (player.rect.left - offset_x <= scroll_area_width)
+                and player.x_velocity < 0
+            ):
+
+                offset_x += player.x_velocity
 
     pygame.quit()
-    quit()
+    return
 
 
 if __name__ == "__main__":
