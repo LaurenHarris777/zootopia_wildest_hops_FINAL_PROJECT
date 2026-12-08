@@ -22,7 +22,7 @@ LEVELS = [
     {
         "background": "level1_bunnyburrow.jpg",
         "player_folder": "judy_hopps",
-        "player_start": (100, 100),
+        "player_start": (75, HEIGHT - 96 - 64),
 
         ## enemy positions
         "enemies": [
@@ -59,7 +59,7 @@ LEVELS = [
     {
         "background": "level2_zootopia.jpg",
         "player_folder": "nick_wilde",
-        "player_start": (100, 100),
+        "player_start": (100, HEIGHT - 96 - 64),
 
         ## enemy positions
         "enemies": [
@@ -116,7 +116,7 @@ LEVELS = [
     {
         "background": "level3_lynxley_mansion.jpg",
         "player_folder": "judy_hopps",
-        "player_start": (100, 100),
+        "player_start": (100, HEIGHT - 96 - 64),
 
         ## enemy positions
         "enemies": [
@@ -159,7 +159,7 @@ LEVELS = [
     {
         "background": "level4_weatherwall.jpg",
         "player_folder": "nick_wilde",
-        "player_start": (100, 100),
+        "player_start": (100, HEIGHT - 96 - 64),
 
         ## Enemy positions
         "enemies": [
@@ -217,6 +217,7 @@ LEVELS = [
             (1056, (HEIGHT - 96 * 4) - 50),
             (1152, HEIGHT - 96 * 3),
             (1248, HEIGHT - 96 * 3),
+            (1440, HEIGHT - 96 * 2),
             (1700, HEIGHT - 96),
             (1796, HEIGHT - 96),
             (2180, HEIGHT - 96),
