@@ -26,8 +26,10 @@ The controls in this game are very basic:
 
 NOTE: If you press the Spacebar twice in a row, you can perform a double-jump! (This will be important for completing the later levels).
 
+Be careful not to get hit by the enemies; you can only get hit by an enemy 2 times before your character dies and you have to start again from level 1.
+
 ## Game Demo
 
 Here is a video demo showing off the game in action:
 
-__insert youtube link here__
+https://youtu.be/0aZn9j8m0sY
