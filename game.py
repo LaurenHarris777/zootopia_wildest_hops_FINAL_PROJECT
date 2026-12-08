@@ -7,9 +7,13 @@ from os.path import isfile, join
 
 pygame.init()
 
+## adding music
+pygame.mixer.init()
+current_music = None
+
 pygame.display.set_caption("Zootopia: Wildest Hops")
 
-# assigns custom icon to game window
+## assigns custom icon to game window
 icon = pygame.image.load(join("images", "game_icon.png"))
 pygame.display.set_icon(icon)
 
@@ -39,7 +43,7 @@ LEVELS = [
             }
         ],
 
-        # collectible position
+        ## collectible position
         "collectible_image": "carrot_recorder_pen_item.png",
         "collectible_position": (1248, 160),
 
@@ -94,7 +98,7 @@ LEVELS = [
 
         "platform_image": "level2_concrete.jpg",
 
-        # platform block positions
+        ## platform block positions
         "platforms": [
             (192, HEIGHT - 96 * 2),  ## Platform 1
             (288, HEIGHT - 96 * 2),  ## Platform 2
@@ -161,7 +165,7 @@ LEVELS = [
         "player_folder": "nick_wilde",
         "player_start": (100, HEIGHT - 96 - 64),
 
-        ## Enemy positions
+        ## enemy positions
         "enemies": [
             {
                 "image": "level4_pawbert.png",
@@ -234,10 +238,43 @@ LEVELS = [
     }
 ]
 
+#### Levels Music List
+LEVEL_MUSIC = [
+    "level_1.mp3",
+    "level_2.mp3",
+    "level_3.mp3",
+    "level_4.mp3"
+]
+
 window = pygame.display.set_mode((WIDTH, HEIGHT))
+
+#### Music Functions
+def play_music(filename, volume=0.5):
+    global current_music
+    
+    path = join("music", filename)
+
+    # fixes bug where music plays repeatedly/overlaps
+    if pygame.mixer.music.get_busy() and current_music == filename:
+        return
+
+    pygame.mixer.music.load(path)
+    pygame.mixer.music.set_volume(volume)
+    pygame.mixer.music.play(-1)
+
+    current_music = filename
+
+
+def stop_music():
+    ## stops music from playing
+    pygame.mixer.music.stop()
+
+    global current_music
+    current_music = None
 
 #### Start Screen Function
 def start_screen(window):
+    play_music("start.mp3", 0.3)
     clock = pygame.time.Clock()
 
     title_font = pygame.font.SysFont("Comic Sans", 75, bold=True)
@@ -259,10 +296,12 @@ def start_screen(window):
 
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if play_button.collidepoint(event.pos):
+                    stop_music()
                     waiting = False
 
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_RETURN:
+                    stop_music()
                     waiting = False
 
         ## Background
@@ -415,7 +454,7 @@ def vertical_collision(player, objects, dy):
     return collided_objects
 
 def check_enemy_collision(player, objects):
-    ## Checks whether the player collides with an enemy
+    ## checks whether the player collides with an enemy
     for obj in objects:
         if isinstance(obj, Enemy):
             if pygame.sprite.collide_mask(player, obj):
@@ -434,6 +473,7 @@ def check_collectible_collision(player, objects):
 
 def game_over_screen(window):
     ## creates GAME OVER screen that displays upon player death
+    play_music("game_over.mp3", 0.3)
     font = pygame.font.SysFont("Comic Sans", 60)
     small_font = pygame.font.SysFont("Comic Sans", 30)
 
@@ -449,7 +489,7 @@ def game_over_screen(window):
     pygame.display.update()
 
 def level_complete_screen(window):
-
+    play_music("level_complete.mp3", 0.3)
     font = pygame.font.SysFont("Comic Sans", 55, bold=True)
     small_font = pygame.font.SysFont("Comic Sans", 30)
 
@@ -466,13 +506,14 @@ def level_complete_screen(window):
     pygame.display.update()
 
 def victory_screen(window):
+    play_music("you_won.mp3", 0.3)
     ## final victory screen, displays after completing level 4
     font = pygame.font.SysFont("Comic Sans", 75, bold=True)
     small_font = pygame.font.SysFont("Comic Sans", 30)
 
-    window.fill((2, 143, 213))
+    window.fill((106, 56, 138))
 
-    victory_text = font.render("YOU WON!", True, (255, 255, 0))
+    victory_text = font.render("YOU WON!", True, (220, 103, 48))
     message = small_font.render("Congratulations! You completed all 4 levels!", True, (255, 255, 255))
 
     restart_text = small_font.render("Press ENTER to Play Again", True, (255, 255, 255))
@@ -789,6 +830,7 @@ def main(window):
     total_levels = len(LEVELS)
 
     while current_level < total_levels:
+        play_music(LEVEL_MUSIC[current_level], 0.3)
         background, bg_image, player, objects = create_level(current_level)
 
         offset_x = 0
