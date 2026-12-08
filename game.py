@@ -41,15 +41,18 @@ LEVELS = [
 
         # collectible position
         "collectible_image": "carrot_recorder_pen_item.png",
-        "collectible_position": (850, 160),
+        "collectible_position": (1248, 160),
 
         "platform_image": "level1_dirt.jpg",
 
         ## platforms for level structure
         "platforms": [
             (384, HEIGHT - 96 * 2),      # Platform 1
-            (516, HEIGHT - 96 * 3),      # Platform 2
-            (612, HEIGHT - 96 * 3),      # Platform 3
+            (576, HEIGHT - 96 * 3),      # Platform 2
+            (672, HEIGHT - 96 * 3),      # Platform 3
+            (864, HEIGHT - 96 * 2),      # Platform 4
+            (1152, (HEIGHT - 96 * 3) - 32),      # Platform 5
+            (1248, (HEIGHT - 96 * 3) - 32)      # Platform 6
         ]
     },
 
@@ -73,13 +76,13 @@ LEVELS = [
             },
 
             {
-                "image": "level2_chevre.png",
+                "image": "level1_sheep_cop.png",
                 "start": (810, HEIGHT - 96 - 64),
                 "patrol": 200
             },
 
             {
-                "image": "level2_chevre.png",
+                "image": "level1_sheep_cop.png",
                 "start": (1200, HEIGHT - 96 - 64),
                 "patrol": 150
             }
@@ -101,6 +104,11 @@ LEVELS = [
             (944, (HEIGHT - 96 * 4) - 50),  ## Platform 6
             (1040, (HEIGHT - 96 * 4) - 50),  ## Platform 7
             (1300, HEIGHT - 96 * 3),  ## Platform 8
+
+            ## extra floor blocks
+            (1780, HEIGHT - 96),
+            (1876, HEIGHT - 96),
+            (1972, HEIGHT - 96)
         ]
     },
 
@@ -139,13 +147,12 @@ LEVELS = [
 
         ## platform block positions
         "platforms": [
-            (192, HEIGHT - 96 * 2),       ## Platform 1
-            (288, HEIGHT - 96 * 2),       ## Platform 2
-            (480, HEIGHT - 96 * 3),       ## Platform 3
-            (576, HEIGHT - 96 * 3),       ## Platform 4
-            (1056, HEIGHT - 96 * 3),      ## Platform 5
-            (1248, HEIGHT - 96 * 4),      ## Platform 6
-            (1344, HEIGHT - 96 * 4),      ## Platform 7
+            (288, HEIGHT - 96 * 2),       ## Platform 1
+            (480, HEIGHT - 96 * 3),       ## Platform 2
+            (576, HEIGHT - 96 * 3),       ## Platform 3
+            (1056, HEIGHT - 96 * 3),      ## Platform 4
+            (1248, HEIGHT - 96 * 4),      ## Platform 5
+            (1344, HEIGHT - 96 * 4),      ## Platform 6
         ]
     },
 
@@ -347,6 +354,7 @@ def get_platform(size, platform_image):
 
     return pygame.transform.scale2x(surface)
 
+
 def handle_move(player, objects):
     ## defines character movement/collision
     keys = pygame.key.get_pressed()
@@ -362,23 +370,17 @@ def handle_move(player, objects):
     if keys[pygame.K_RIGHT] and not collide_right:
         player.right_move(PLAYER_VELOCITY)
 
-    vertical_collide = vertical_collision(player, objects, player.y_velocity)
+    vertical_collision(player, objects, player.y_velocity)
 
-    to_check = [collide_left, collide_right, *vertical_collide]
-
-    for obj in to_check:
-        if obj and obj.name == "enemy":
-            player.take_damage()
 
 def collide(player, objects, dx):
-    ## logic for all other collisions
     player.move(dx, 0)
     player.update()
 
     collided_object = None
 
     for obj in objects:
-        if not isinstance(obj, (Platform, Enemy)):
+        if not isinstance(obj, Platform):
             continue
 
         if pygame.sprite.collide_mask(player, obj):
@@ -394,7 +396,8 @@ def vertical_collision(player, objects, dy):
     collided_objects = []
 
     for obj in objects:
-        if not isinstance(obj, (Platform, Enemy)):
+        ## fixes bug so that only platforms affect vertical collisions
+        if not isinstance(obj, Platform):
             continue
 
         if pygame.sprite.collide_mask(player, obj):
@@ -427,14 +430,6 @@ def check_collectible_collision(player, objects):
                 obj.collected = True
                 return True
     return False
-
-def draw_health(window, player):
-    ## display for player health
-    font = pygame.font.SysFont("Comic Sans", 30)
-
-    health_text = font.render(f"HEALTH: {player.health}/{player.max_health}", True, (255, 0, 0))
-
-    window.blit(health_text, (20, 20))
 
 def game_over_screen(window):
     ## creates GAME OVER screen that displays upon player death
@@ -555,8 +550,6 @@ def draw(window, background, bg_image, player, objects, offset_x):
 
     player.draw(window, offset_x)
 
-    draw_health(window, player)
-
     pygame.display.update()
 
 #### Program Classes
@@ -583,8 +576,8 @@ class Player(pygame.sprite.Sprite):
         self.hit_count = 0
 
         ## player health system
-        self.health = 3
-        self.max_health = 3
+        self.health = 2
+        self.max_health = 2
 
         ## player damage system
         self.invincible = False
