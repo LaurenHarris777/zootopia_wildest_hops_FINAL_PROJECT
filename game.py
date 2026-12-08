@@ -149,29 +149,79 @@ LEVELS = [
         ]
     },
 
-
     {
         "background": "level4_weatherwall.jpg",
         "player_folder": "nick_wilde",
         "player_start": (100, 100),
 
-        ## enemy positions
+        ## Enemy positions
         "enemies": [
             {
                 "image": "level4_pawbert.png",
-                "start": (300, HEIGHT - 96 - 64),
-                "patrol": 250
-            }
+                "start": (500, HEIGHT - 96 - 64),
+                "patrol": 180
+            },
+
+            {
+                "image": "level4_pawbert.png",
+                "start": (700, (HEIGHT - 96 * 4) - 64),
+                "patrol": 80
+            },
+
+            {
+                "image": "level4_pawbert.png",
+                "start": (1162, (HEIGHT - 96 * 3) - 64),
+                "patrol": 100
+            },
+
+            {
+                "image": "level3_milton_lynxley.png",
+                "start": (2500, (HEIGHT - 96) - 64),
+                "patrol": 100
+            },
+
+            {
+                "image": "level4_pawbert.png",
+                "start": (-192, (HEIGHT - 96) - 64),
+                "patrol": 200
+            },
+
+            {
+                "image": "level4_pawbert.png",
+                "start": (-650, (HEIGHT - 96) - 64),
+                "patrol": 80
+            },
         ],
 
+        ## collectible location
         "collectible_image": "antivenom_pen_item.png",
-        "collectible_position": (600, HEIGHT - 96 - 80),
+        "collectible_position": (-672, HEIGHT - 96 * 6),
 
         "platform_image": "level3_ice.jpg",
 
+        ## platform positions
         "platforms": [
-            (96 * 2, HEIGHT - 96 * 2),
-            (96 * 5, HEIGHT - 96 * 4)
+            (288, HEIGHT - 96 * 2),
+            (384, HEIGHT - 96 * 2),
+            (384, HEIGHT - 96 * 3),
+            (672, HEIGHT - 96 * 4),
+            (768, HEIGHT - 96 * 4),
+            (960, (HEIGHT - 96 * 4) - 50),
+            (1056, (HEIGHT - 96 * 4) - 50),
+            (1152, HEIGHT - 96 * 3),
+            (1248, HEIGHT - 96 * 3),
+            (1700, HEIGHT - 96),
+            (1796, HEIGHT - 96),
+            (2180, HEIGHT - 96),
+            (2468, HEIGHT - 96),
+            (2564, HEIGHT - 96),
+            (2660, HEIGHT - 96),
+
+            ## left-side platforms
+            (288, HEIGHT - 96 * 5),
+            (192, HEIGHT - 96 * 5),
+            (-192, HEIGHT - 96 * 5),
+            (-480, HEIGHT - 96 * 4)
         ]
     }
 ]
@@ -417,6 +467,27 @@ def level_complete_screen(window):
     window.blit(message, message.get_rect(center=(WIDTH // 2, HEIGHT // 2)))
     window.blit(continue_text, continue_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 70)))
 
+    pygame.display.update()
+
+def victory_screen(window):
+    ## final victory screen, displays after completing level 4
+    font = pygame.font.SysFont("Comic Sans", 75, bold=True)
+    small_font = pygame.font.SysFont("Comic Sans", 30)
+
+    window.fill((2, 143, 213))
+
+    victory_text = font.render("YOU WON!", True, (255, 255, 0))
+    message = small_font.render("Congratulations! You completed all 4 levels!", True, (255, 255, 255))
+
+    restart_text = small_font.render("Press ENTER to Play Again", True, (255, 255, 255))
+    quit_text = small_font.render("Press ESC to Quit", True, (255, 255, 255))
+
+    window.blit(victory_text, victory_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 100)))
+    window.blit(message, message.get_rect(center=(WIDTH // 2, HEIGHT // 2)))
+
+    window.blit(restart_text, restart_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 70)))
+    window.blit(quit_text, quit_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 120)))
+    
     pygame.display.update()
 
 def create_level(level_number):
@@ -741,19 +812,30 @@ def main(window):
                     return
 
                 if event.type == pygame.KEYDOWN:
-
                     if event.key == pygame.K_SPACE and player.jump_count < 2:
                         player.jump()
 
             if level_complete:
-                level_complete_screen(window)
+                if current_level == total_levels - 1:
+                    victory_screen(window)
 
-                keys = pygame.key.get_pressed()
+                    keys = pygame.key.get_pressed()
 
-                if keys[pygame.K_RETURN]:
-                    current_level += 1
-                    run = False
+                    if keys[pygame.K_RETURN]:
+                        return main(window)
 
+                    if keys[pygame.K_ESCAPE]:
+                        pygame.quit()
+                        return
+
+                else:
+                    level_complete_screen(window)
+
+                    keys = pygame.key.get_pressed()
+
+                    if keys[pygame.K_RETURN]:
+                        current_level += 1
+                        run = False
                 continue
 
             if player.dead:
